@@ -23,7 +23,10 @@
 
   function photoHTML(lk, sizes, eager) {
     const s = imgSet(lk.image);
-    return `<figure class="pg-photo"><img src="${s.src}"${s.srcset ? ` srcset="${s.srcset}" sizes="${sizes}"` : ""} width="1728" height="2160" alt="${esc(L(lk.name))}" loading="${eager ? "eager" : "lazy"}" decoding="async" /></figure>`;
+    // book pages: the source is attached when the lookbook comes near (lazy loading does not fire inside 3D-transformed pages);
+    // carousel slides: native lazy loading (they are display:none on desktop, so they never load there)
+    const attrs = `src="${s.src}"${s.srcset ? ` srcset="${s.srcset}" sizes="${sizes}"` : ""}`;
+    return `<figure class="pg-photo"><img ${eager ? attrs.replace(/(src|srcset)=/g, "data-$1=") : attrs} width="1728" height="2160" alt="${esc(L(lk.name))}"${eager ? "" : ' loading="lazy"'} decoding="async" /></figure>`;
   }
   function textHTML(lk, i, n, hTag) {
     const notes = (lk.notes && (lk.notes[lang] || lk.notes.en)) || [];
@@ -51,8 +54,17 @@
     leaves = [...spreadEl.querySelectorAll(".leaf")];
     base = { l: spreadEl.querySelector(".base-l"), r: spreadEl.querySelector(".base-r") };
     spreadEl.querySelectorAll(".pg-cta").forEach(cta);
+    if (near) attachBookImages();
     applyPos(posFromScroll(), true);
   }
+  let near = false;
+  function attachBookImages() {
+    spreadEl.querySelectorAll("img[data-src]").forEach((im) => {
+      if (im.dataset.srcset) { im.srcset = im.dataset.srcset; im.removeAttribute("data-srcset"); }
+      im.src = im.dataset.src; im.removeAttribute("data-src");
+    });
+  }
+  new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near = true; attachBookImages(); } }, { rootMargin: "150% 0px" }).observe(sec);
 
   function pinned() { return sec.classList.contains("pin") && H.dataset.motion !== "off"; }
   function totalLen() { return looks.length * HOLD + (looks.length - 1); }
@@ -130,7 +142,7 @@
   function renderCarousel() {
     const n = looks.length;
     car.innerHTML = looks.map((lk, i) => `<div class="slide" role="group" aria-roledescription="slide" aria-label="${esc(t("counter", { n: i + 1, t: n }))}">
-        <div class="slide-paper">${photoHTML(lk, "92vw", i < 2)}${textHTML(lk, i, n, "h3")}</div></div>`).join("");
+        <div class="slide-paper">${photoHTML(lk, "92vw")}${textHTML(lk, i, n, "h3")}</div></div>`).join("");
     car.querySelectorAll(".pg-cta").forEach(cta);
     carShow(0);
   }

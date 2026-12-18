@@ -268,7 +268,7 @@
     // 4K still at the holds: crossfades in over the matching clip frame (the clips' end frames equal the stills)
     if (st.hold) {
       const url = stillUrl(st.hold), im = stills[url];
-      if (!ready(im)) loadStill(url);
+      if (!ready(im)) { if (loadGen) loadStill(url); }   // stills wait for the page's load event (the poster covers hold 1)
       else if (stillDrawn !== url) { paint(sx, stillSrc(url, im), sv.width, sv.height, sdpr); stillDrawn = url; }
       sv.classList.toggle("on", stillDrawn === url);
     } else sv.classList.remove("on");
