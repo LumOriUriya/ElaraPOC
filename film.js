@@ -56,18 +56,18 @@
     if (!atlases[kd][k]) atlases[kd][k] = new Array(ATL).fill(null);
     return atlases[kd][k];
   }
-  function loadClip(k, onEach) {
-    const arr = set(k), kind = kd;
+  function loadClip(k, onEach, upto) {
+    const arr = set(k), kind = kd, END = upto || ATL;
     return new Promise((res) => {
-      let next = 0, left = ATL, active = 0;
+      let next = 0, left = END, active = 0;
       const pump = () => {
-        while (active < 4 && next < ATL) {
+        while (active < 4 && next < END) {
           const a = next++;
-          if (ready(arr[a])) { left--; onEach && onEach(ATL - left); continue; }
+          if (ready(arr[a])) { left--; onEach && onEach(END - left); continue; }
           const im = new Image(); im.decoding = "async"; active++;
           const url = `film/k${k}/${kind}/${String(a).padStart(2, "0")}.webp`;
           let tries = 0;
-          const done = () => { active--; left--; arr[a] = im; onEach && onEach(ATL - left); dirty = true; if (left <= 0) res(); else pump(); };
+          const done = () => { active--; left--; arr[a] = im; onEach && onEach(END - left); dirty = true; if (left <= 0) res(); else pump(); };
           im.onload = () => { (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(done); };
           // a CDN hiccup (503) gets two more tries; meanwhile the engine shows the nearest loaded frame
           im.onerror = () => { if (++tries <= 2) setTimeout(() => { im.src = url + "?r=" + tries; }, 600 * tries); else done(); };
@@ -83,9 +83,9 @@
     const px = 1920 * V.s * (window.devicePixelRatio || 1);
     return `img/a${h}-${px > 1500 ? 3840 : 1920}.webp`;   // the 4K master whenever the screen shows more than ~1500 px of it
   }
-  function loadStill(url) {
+  function loadStill(url, urgent) {
     if (stills[url]) return stills[url].p;
-    const im = new Image(); im.decoding = "async";
+    const im = new Image(); im.decoding = "async"; if (urgent) im.fetchPriority = "high";
     im.p = new Promise((res) => {
       im.onload = () => { (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => { dirty = true; res(im); }); };
       im.onerror = () => { setTimeout(() => { if (stills[url] === im) delete stills[url]; }, 800); res(null); };
@@ -100,14 +100,13 @@
     loader.classList.remove("done");
     // the counter covers the opening of clip 1 (frames 0-47); the rest keeps loading while the visitor reads hold 1
     const FIRST = 6;
-    await loadClip(1, (n) => {
-      const p = Math.min(100, Math.round((n / FIRST) * 100)); ldN.textContent = p; ldBar.style.transform = `scaleX(${p / 100})`;
-      if (n >= FIRST) loader.classList.add("done");
-    });
+    await loadClip(1, (n) => { const p = Math.min(100, Math.round((n / FIRST) * 100)); ldN.textContent = p; ldBar.style.transform = `scaleX(${p / 100})`; }, FIRST);
     if (gen !== loadGen) return;
     loader.classList.add("done");
-    for (let h = 1; h <= 4; h++) await loadStill(stillUrl(h));
-    for (const k of [2, 3]) { if (gen !== loadGen) return; await loadClip(k); }
+    // then in the order the visitor meets them: each hold's 4K still before the clip that leaves it
+    await Promise.all([loadStill(stillUrl(1)), loadStill(stillUrl(2))]);
+    await loadClip(1);
+    for (const [h, k] of [[3, 2], [4, 3]]) { if (gen !== loadGen) return; await loadStill(stillUrl(h)); await loadClip(k); }
   }
 
   // ---------- painting ----------
@@ -273,7 +272,7 @@
     // 4K still at the holds: crossfades in over the matching clip frame (the clips' end frames equal the stills)
     if (st.hold) {
       const url = stillUrl(st.hold), im = stills[url];
-      if (!ready(im)) { if (loadGen) loadStill(url); }   // stills wait for the page's load event (the poster covers hold 1)
+      if (!ready(im)) { if (loadGen) loadStill(url, true); }   // stills wait for the page's load event (the poster covers hold 1)
       else if (stillDrawn !== url) { paint(sx, stillSrc(url, im), sv.width, sv.height, sdpr); stillDrawn = url; }
       sv.classList.toggle("on", stillDrawn === url);
     } else sv.classList.remove("on");
