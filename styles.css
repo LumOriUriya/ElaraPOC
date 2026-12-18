@@ -305,7 +305,7 @@ html[lang="he"] .doc h1 { font-weight: 500; }
 .doc p + p { margin-top: 12px; }
 .doc ul { padding-inline-start: 20px; margin: 0; }
 .doc a { color: var(--emerald); text-underline-offset: 3px; }
-.back { display: inline-block; margin-bottom: 36px; font-size: 15px; text-underline-offset: 3px; padding: 6px 0; }
+.doc a.back { display: inline-block; margin-bottom: 36px; font-size: 15px; text-underline-offset: 3px; padding: 6px 0; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
 .wordmark + .tools { margin-inline-start: auto; }
