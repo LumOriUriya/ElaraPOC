@@ -98,7 +98,12 @@
   async function preload() {
     const gen = ++loadGen;
     loader.classList.remove("done");
-    await loadClip(1, (n) => { const p = Math.round((n / ATL) * 100); ldN.textContent = p; ldBar.style.transform = `scaleX(${p / 100})`; });
+    // the counter covers the opening of clip 1 (frames 0-47); the rest keeps loading while the visitor reads hold 1
+    const FIRST = 6;
+    await loadClip(1, (n) => {
+      const p = Math.min(100, Math.round((n / FIRST) * 100)); ldN.textContent = p; ldBar.style.transform = `scaleX(${p / 100})`;
+      if (n >= FIRST) loader.classList.add("done");
+    });
     if (gen !== loadGen) return;
     loader.classList.add("done");
     for (let h = 1; h <= 4; h++) await loadStill(stillUrl(h));
