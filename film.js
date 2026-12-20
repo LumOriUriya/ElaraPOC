@@ -292,9 +292,11 @@
     // living loop at the holds: starts on the clip's end frame and crossfades in over it; the still covers until it can play
     const v = st.hold ? loop(st.hold) : null;
     if (playing && playing !== v) { playing.pause(); playing = null; }
-    if (v && v.paused) { if (playing !== v) { try { v.currentTime = 0; } catch (e) {} } const pr = v.play(); if (pr) pr.catch(() => {}); }
+    if (v && v.paused) { if (playing !== v) { v.go = false; try { v.currentTime = 0; } catch (e) {} } const pr = v.play(); if (pr) pr.catch(() => {}); }
     if (v) playing = v;
-    const live = liveOk(v) && v.currentTime > 0;
+    // live once the loop has really started; it stays live through the loop's wrap to 0 (no blink at the seam)
+    if (v && !v.paused && v.currentTime > 0) v.go = true;
+    const live = liveOk(v) && !!v.go;
     if (live) {
       paint(lx, { im: v, sx: 0, sy: 0, sw: v.videoWidth, sh: v.videoHeight, x0: kd === "m" ? 340 : 0, u: kd === "m" ? v.videoWidth / 1240 : v.videoWidth / 1920, key: "lv" + kd + st.hold }, lv.width, lv.height, dpr);
       poster.classList.add("gone");
