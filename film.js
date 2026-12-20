@@ -28,7 +28,9 @@
     const v = document.createElement("video");
     v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
     v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
-    v.src = `film/loop/h${h}-${kd}.mp4?v=3`;   // ?v: the loop files were replaced (2026-12-20 AI video pass; v3 = start-image retakes)
+    v.src = `film/loop/h${h}-${kd}.mp4?v=3`;
+    // hold 1 (the hero) plays the whole film as one continuous video: mannequin → silk draped → the gown, looping back
+    if (h === 1) { v.src = `film/loop/hero-${kd}.mp4?v=1`; v.poster = `film/loop/hero-${kd}.jpg`; v.dataset.hero = "1"; (window.HERO_VIDEOS = window.HERO_VIDEOS || []).push(v); }   // ?v: the loop files were replaced (2026-12-20 AI video pass; v3 = start-image retakes)
     v.addEventListener("loadeddata", () => (dirty = true));
     loops[id] = v;
     return v;

@@ -87,6 +87,7 @@
 
   let lastPos = -1;
   function applyPos(pos, force) {
+    if (!base.l || !base.r) return; // the book is not built yet (looks still loading)
     if (!force && Math.abs(pos - lastPos) < 1e-4) return;
     lastPos = pos;
     const n = looks.length;
@@ -102,8 +103,8 @@
     spreadEl.style.setProperty("--lift", turning >= 0 ? Math.sin(Math.PI * (pos % 1)).toFixed(3) : "0");
     const s = Math.round(pos);
     // only the two faces that face the reader are reachable by keyboard and screen readers
-    const left = s === 0 ? base.l : leaves[s - 1].querySelector(".back");
-    const right = s === n - 1 ? base.r : leaves[s].querySelector(".front");
+    const left = s === 0 || !leaves[s - 1] ? base.l : leaves[s - 1].querySelector(".back");
+    const right = s === n - 1 || !leaves[s] ? base.r : leaves[s].querySelector(".front");
     [base.l, base.r, ...spreadEl.querySelectorAll(".face")].forEach((el) => {
       const vis = el === left || el === right;
       el.inert = !vis;
