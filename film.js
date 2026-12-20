@@ -28,7 +28,7 @@
     const v = document.createElement("video");
     v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
     v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
-    v.src = `film/loop/h${h}-${kd}.mp4`;
+    v.src = `film/loop/h${h}-${kd}.mp4?v=2`;   // ?v: the loop files were replaced (2026-12-20 AI video pass)
     v.addEventListener("loadeddata", () => (dirty = true));
     loops[id] = v;
     return v;
