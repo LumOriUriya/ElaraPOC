@@ -1,15 +1,18 @@
-// MAISON ELARA scroll film: pinned canvas, smoothstep scrub of three clips (k1-k3), 4K stills crossfading in at the four holds.
+// MAISON ELARA scroll film: pinned canvas, smoothstep scrub of three clips (k1-k3). Every hold plays a living loop
+// (film/loop/h1-h4: a AI video loop for the hero, the arriving clip's last 1.75 s ping-ponged for the others) that crossfades
+// in over the matching scrub frame, so the scene never freezes; the 4K still is the fallback until the loop can play.
+// The playhead glides toward the scroll target (time-based easing), so a wheel notch never shows a jump.
 // Frames come packed 8 per webp atlas (2 columns x 4 rows), so the site makes few requests (GitHub Pages answers bursts of
 // hundreds of files with 503s). Coordinates are in "1920 units": the 1920x1080 clip frame.
 (function () {
   const $ = (id) => document.getElementById(id);
   const H = document.documentElement;
   const film = document.querySelector(".film");
-  const stage = $("stage"), cv = $("cv"), sv = $("still"), poster = $("poster");
+  const stage = $("stage"), cv = $("cv"), sv = $("still"), lv = $("live"), poster = $("poster");
   const stexts = $("stexts"), wash = $("wash"), loader = $("loader"), ldN = $("ldN"), ldBar = $("ldBar");
-  const cx = cv.getContext("2d", { alpha: false }), sx = sv.getContext("2d", { alpha: false });
+  const cx = cv.getContext("2d", { alpha: false }), sx = sv.getContext("2d", { alpha: false }), lx = lv.getContext("2d", { alpha: false });
   const N = 121, LAST = N - 1, PER = 8, ATL = Math.ceil(N / PER);
-  const HOLD = 40;
+  const HOLD = 22;          // holds are short: most of the scroll is moving footage, and the holds move too
   const FORM_X = 966;          // the dress form's centre line, measured on the stills
   const GOWN_R = 1180;         // right edge of the gown through the middle band (y 270-720) at every hold
   const HOLDFRAME = { 1: [1, 0], 2: [1, LAST], 3: [2, LAST], 4: [3, LAST] };
@@ -18,6 +21,19 @@
   let running = false, inited = false, last = {}, drawn = "", stillDrawn = "";
   const atlases = {};   // kind -> k -> Image[ATL]
   const stills = {};    // url -> Image
+  const loops = {};     // kind+hold -> <video>
+  function loop(h) {
+    const id = kd + h;
+    if (loops[id]) return loops[id];
+    const v = document.createElement("video");
+    v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+    v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+    v.src = `film/loop/h${h}-${kd}.mp4`;
+    v.addEventListener("loadeddata", () => (dirty = true));
+    loops[id] = v;
+    return v;
+  }
+  const liveOk = (v) => v && v.readyState >= 2 && !v.error;
   const smooth = (t) => t * t * (3 - 2 * t);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -103,10 +119,11 @@
     await loadClip(1, (n) => { const p = Math.min(100, Math.round((n / FIRST) * 100)); ldN.textContent = p; ldBar.style.transform = `scaleX(${p / 100})`; }, FIRST);
     if (gen !== loadGen) return;
     loader.classList.add("done");
+    loop(2);
     // then in the order the visitor meets them: each hold's 4K still before the clip that leaves it
     await Promise.all([loadStill(stillUrl(1)), loadStill(stillUrl(2))]);
     await loadClip(1);
-    for (const [h, k] of [[3, 2], [4, 3]]) { if (gen !== loadGen) return; await loadStill(stillUrl(h)); await loadClip(k); }
+    for (const [h, k] of [[3, 2], [4, 3]]) { if (gen !== loadGen) return; await loadStill(stillUrl(h)); loop(h); await loadClip(k); }
   }
 
   // ---------- painting ----------
@@ -203,6 +220,7 @@
     sdpr = Math.min(window.devicePixelRatio || 1, 3);
     cv.width = Math.round(W * dpr); cv.height = Math.round(Ht * dpr);
     sv.width = Math.round(W * sdpr); sv.height = Math.round(Ht * sdpr);
+    lv.width = Math.round(W * dpr); lv.height = Math.round(Ht * dpr);
     drawn = ""; stillDrawn = ""; last = {}; dirty = true;
     film.dataset.layout = portrait ? "portrait" : "landscape";
     layoutText();
@@ -255,11 +273,13 @@
     return st;
   }
 
-  let dirty = true, lastP = -1;
-  function frame() {
+  let dirty = true, lastP = -1, pd = -1, lastT = 0, playing = null;
+  function frame(now) {
     if (!running) return;
-    const p = progress();
-    if (p !== lastP || dirty) { lastP = p; update(stateAt(p)); dirty = false; }
+    // glide: the shown position eases toward the scroll position over ~0.1 s, so a wheel notch plays as motion
+    const target = progress(), dt = Math.min(64, now - (lastT || now)); lastT = now;
+    if (pd < 0 || Math.abs(target - pd) < 0.02) pd = target; else pd += (target - pd) * (1 - Math.exp(-dt / 110));
+    if (pd !== lastP || dirty || playing) { lastP = pd; update(stateAt(pd)); dirty = false; }
     requestAnimationFrame(frame);
   }
 
@@ -269,13 +289,24 @@
       paint(cx, src, cv.width, cv.height, dpr);
       drawn = src.key; poster.classList.add("gone");
     }
-    // 4K still at the holds: crossfades in over the matching clip frame (the clips' end frames equal the stills)
-    if (st.hold) {
+    // living loop at the holds: starts on the clip's end frame and crossfades in over it; the still covers until it can play
+    const v = st.hold ? loop(st.hold) : null;
+    if (playing && playing !== v) { playing.pause(); playing = null; }
+    if (v && v.paused) { if (playing !== v) { try { v.currentTime = 0; } catch (e) {} } const pr = v.play(); if (pr) pr.catch(() => {}); }
+    if (v) playing = v;
+    const live = liveOk(v) && v.currentTime > 0;
+    if (live) {
+      paint(lx, { im: v, sx: 0, sy: 0, sw: v.videoWidth, sh: v.videoHeight, x0: kd === "m" ? 340 : 0, u: kd === "m" ? v.videoWidth / 1240 : v.videoWidth / 1920, key: "lv" + kd + st.hold }, lv.width, lv.height, dpr);
+      poster.classList.add("gone");
+    }
+    lv.classList.toggle("on", live);
+    // 4K still at the holds until the loop plays: crossfades in over the matching clip frame (the clips' end frames equal the stills)
+    if (st.hold && !live) {
       const url = stillUrl(st.hold), im = stills[url];
       if (!ready(im)) { if (loadGen) loadStill(url, true); }   // stills wait for the page's load event (the poster covers hold 1)
       else if (stillDrawn !== url) { paint(sx, stillSrc(url, im), sv.width, sv.height, sdpr); stillDrawn = url; }
       sv.classList.toggle("on", stillDrawn === url);
-    } else sv.classList.remove("on");
+    } else if (!st.hold) sv.classList.remove("on");
 
     if (last.hold !== st.hold) {
       stexts.querySelectorAll(".stext").forEach((el) => el.classList.toggle("on", +el.dataset.h === st.hold));
@@ -307,13 +338,14 @@
       inited = true;
       document.querySelectorAll("#steps button").forEach((b) => (b.onclick = () => goHold(+b.dataset.h)));
       resize();
+      loop(1);   // the hero is already moving the moment the page opens
       // frames start after the page's load event, so they never hold back first paint, the poster or onload
       if (document.readyState === "complete") preload(); else window.addEventListener("load", () => preload(), { once: true });
       window.addEventListener("resize", onResize);
     }
     if (!running) { running = true; dirty = true; requestAnimationFrame(frame); }
   }
-  function stop() { running = false; }
+  function stop() { running = false; if (playing) { playing.pause(); playing = null; } }
 
   window.ElaraFilm = { start, stop, goHold, get segs() { return segs; }, get total() { return total; }, get view() { return V; }, stateAt,
     get loaded() { const a = atlases[kd] || {}; return [1, 2, 3].map((k) => (a[k] || []).filter(ready).length); } };
