@@ -27,11 +27,18 @@
       F.forEach(function (f, i) { if (F.indexOf(f) !== i) return; var k = document.createElement("link"); k.rel = "preload"; k.as = "font"; k.type = "font/woff2"; k.crossOrigin = "anonymous"; k.href = "fonts/" + f + ".woff2"; document.head.appendChild(k); });
     })();
   </script>
-  <link rel="preload" as="image" href="img/a1-1920.webp" imagesrcset="img/a1-1920.webp 1920w, img/a1-3840.webp 3840w" imagesizes="100vw" media="(min-aspect-ratio: 9/10)" fetchpriority="high" />
-  <link rel="preload" as="image" href="img/a1-m.webp" media="(max-aspect-ratio: 9/10)" fetchpriority="high" />
+  <link rel="preload" as="image" href="video/hero-d.webp" media="(min-aspect-ratio: 9/10)" fetchpriority="high" />
+  <link rel="preload" as="image" href="video/hero-m.webp" media="(max-aspect-ratio: 9/10)" fetchpriority="high" />
+  <script>
+    // every video gets the poster for its framing (phone crop or desktop 16:9); motion off: the hero never autoplays
+    window.VPOSTER = function (v) {
+      v.poster = matchMedia("(max-aspect-ratio: 9/10)").matches ? v.dataset.pm : v.dataset.pd;
+      if (document.documentElement.dataset.motion === "off" && v.autoplay) { v.autoplay = false; v.removeAttribute("autoplay"); v.preload = "none"; }
+    };
+  </script>
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="fonts/fonts.css?v=20261218c" />
-  <link rel="stylesheet" href="styles.css?v=20261220hero" />
+  <link rel="stylesheet" href="styles.css?v=20261222v" />
 </head>
 <body data-page="home">
   <a class="skip" href="#main" data-t="skip">Skip to content</a>
@@ -63,45 +70,60 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <!-- THE FILM: the making of one gown -->
+    <!-- THE FILM (2026-12-22): the making of one gown, as plain looping videos in a normal sequence of sections:
+         silk (hero), drape, baste, gown, with the moving footage between them -->
     <section class="film" id="top" aria-labelledby="filmH">
       <h1 class="sr" id="filmH" data-t="h1">Maison Elara, the making of one gown</h1>
-      <div class="pin">
-        <div class="stage" id="stage">
-          <div class="poster" id="poster" aria-hidden="true">
-            <picture>
-              <source media="(max-aspect-ratio: 9/10)" srcset="img/a1-m.webp" />
-              <img src="img/a1-1920.webp" srcset="img/a1-1920.webp 1920w, img/a1-3840.webp 3840w" sizes="100vw" alt="" fetchpriority="high" decoding="async" />
-            </picture>
-          </div>
-          <canvas id="cv" aria-hidden="true"></canvas>
-          <canvas id="still" aria-hidden="true"></canvas>
-          <canvas id="live" aria-hidden="true"></canvas>
-          <div class="wash" id="wash" aria-hidden="true"></div>
-          <div class="stexts" id="stexts" aria-hidden="true">
-            <div class="stext" data-h="1"><p class="sh" data-t="s1"></p><p class="sc" data-t="c1"></p></div>
-            <div class="stext" data-h="2"><p class="sh" data-t="s2"></p><p class="sc" data-t="c2"></p></div>
-            <div class="stext" data-h="3"><p class="sh" data-t="s3"></p><p class="sc" data-t="c3"></p></div>
-            <div class="stext" data-h="4"><p class="sh" data-t="s4"></p><p class="sc" data-t="c4"></p></div>
-          </div>
-          <nav class="steps" id="steps" data-ta="aria-label:stagesLabel" aria-label="Stages of the gown">
-            <ol>
-              <li><button type="button" data-h="1" class="on" aria-current="step"><span data-t="st1">Silk</span></button></li>
-              <li><button type="button" data-h="2"><span data-t="st2">Drape</span></button></li>
-              <li><button type="button" data-h="3"><span data-t="st3">Baste</span></button></li>
-              <li><button type="button" data-h="4"><span data-t="st4">Gown</span></button></li>
-            </ol>
-          </nav>
-          <div class="loader" id="loader" aria-hidden="true"><span class="ld-n" id="ldN" lang="en" dir="ltr">0</span><span class="ld-bar"><i id="ldBar"></i></span></div>
+      <nav class="steps" id="steps" data-ta="aria-label:stagesLabel" aria-label="Stages of the gown">
+        <ol>
+          <li><button type="button" data-h="1" class="on" aria-current="step"><span data-t="st1">Silk</span></button></li>
+          <li><button type="button" data-h="2"><span data-t="st2">Drape</span></button></li>
+          <li><button type="button" data-h="3"><span data-t="st3">Baste</span></button></li>
+          <li><button type="button" data-h="4"><span data-t="st4">Gown</span></button></li>
+        </ol>
+      </nav>
+      <div class="ch hold" id="ch1" data-h="1">
+        <div class="fig">
+          <video class="pv" data-hero="1" muted loop playsinline autoplay preload="auto" aria-hidden="true" width="1600" height="900" data-pd="video/hero-d.webp" data-pm="video/hero-m.webp"><source media="(max-aspect-ratio: 9/10)" src="video/hero-m.mp4" type="video/mp4" /><source src="video/hero-d.mp4" type="video/mp4" /></video>
+          <script>VPOSTER(document.currentScript.previousElementSibling)</script>
+          <picture class="still"><source media="(max-aspect-ratio: 9/10)" srcset="img/a1-m.webp" /><img src="img/a1-1920.webp" srcset="img/a1-1920.webp 1920w, img/a1-3840.webp 3840w" sizes="100vw" data-ta="alt:a1_alt" alt="" loading="lazy" decoding="async" width="1920" height="1080" /></picture>
         </div>
+        <div class="wash" aria-hidden="true"></div>
+        <div class="ch-t"><h2 class="sh" data-t="s1"></h2><p class="sc" data-t="c1"></p></div>
       </div>
-      <!-- the same four stages as text: read by screen readers, and shown as a still sequence when motion is off -->
-      <ol class="seq" id="seq">
-        <li><img data-src="1" data-ta="alt:a1_alt" alt="" width="1920" height="1080" /><div><p class="sh" data-t="s1"></p><p class="sc" data-t="c1"></p></div></li>
-        <li><img data-src="2" data-ta="alt:a2_alt" alt="" width="1920" height="1080" /><div><p class="sh" data-t="s2"></p><p class="sc" data-t="c2"></p></div></li>
-        <li><img data-src="3" data-ta="alt:a3_alt" alt="" width="1920" height="1080" /><div><p class="sh" data-t="s3"></p><p class="sc" data-t="c3"></p></div></li>
-        <li><img data-src="4" data-ta="alt:a4_alt" alt="" width="1920" height="1080" /><div><p class="sh" data-t="s4"></p><p class="sc" data-t="c4"></p></div></li>
-      </ol>
+      <div class="ch clip" aria-hidden="true">
+        <div class="fig"><video class="pv" muted loop playsinline preload="none" aria-hidden="true" width="1600" height="900" data-pd="video/clip1-d.webp" data-pm="video/clip1-m.webp"><source media="(max-aspect-ratio: 9/10)" src="video/clip1-m.mp4" type="video/mp4" /><source src="video/clip1-d.mp4" type="video/mp4" /></video></div>
+      </div>
+      <div class="ch hold" id="ch2" data-h="2">
+        <div class="fig">
+          <video class="pv" muted loop playsinline preload="none" aria-hidden="true" width="1600" height="900" data-pd="video/hold2-d.webp" data-pm="video/hold2-m.webp"><source media="(max-aspect-ratio: 9/10)" src="video/hold2-m.mp4" type="video/mp4" /><source src="video/hold2-d.mp4" type="video/mp4" /></video>
+          <picture class="still"><source media="(max-aspect-ratio: 9/10)" srcset="img/a2-m.webp" /><img src="img/a2-1920.webp" srcset="img/a2-1920.webp 1920w, img/a2-3840.webp 3840w" sizes="100vw" data-ta="alt:a2_alt" alt="" loading="lazy" decoding="async" width="1920" height="1080" /></picture>
+        </div>
+        <div class="wash" aria-hidden="true"></div>
+        <div class="ch-t"><h2 class="sh" data-t="s2"></h2><p class="sc" data-t="c2"></p></div>
+      </div>
+      <div class="ch clip" aria-hidden="true">
+        <div class="fig"><video class="pv" muted loop playsinline preload="none" aria-hidden="true" width="1600" height="900" data-pd="video/clip2-d.webp" data-pm="video/clip2-m.webp"><source media="(max-aspect-ratio: 9/10)" src="video/clip2-m.mp4" type="video/mp4" /><source src="video/clip2-d.mp4" type="video/mp4" /></video></div>
+      </div>
+      <div class="ch hold" id="ch3" data-h="3">
+        <div class="fig">
+          <video class="pv" muted loop playsinline preload="none" aria-hidden="true" width="1600" height="900" data-pd="video/hold3-d.webp" data-pm="video/hold3-m.webp"><source media="(max-aspect-ratio: 9/10)" src="video/hold3-m.mp4" type="video/mp4" /><source src="video/hold3-d.mp4" type="video/mp4" /></video>
+          <picture class="still"><source media="(max-aspect-ratio: 9/10)" srcset="img/a3-m.webp" /><img src="img/a3-1920.webp" srcset="img/a3-1920.webp 1920w, img/a3-3840.webp 3840w" sizes="100vw" data-ta="alt:a3_alt" alt="" loading="lazy" decoding="async" width="1920" height="1080" /></picture>
+        </div>
+        <div class="wash" aria-hidden="true"></div>
+        <div class="ch-t"><h2 class="sh" data-t="s3"></h2><p class="sc" data-t="c3"></p></div>
+      </div>
+      <div class="ch clip" aria-hidden="true">
+        <div class="fig"><video class="pv" muted loop playsinline preload="none" aria-hidden="true" width="1600" height="900" data-pd="video/clip3-d.webp" data-pm="video/clip3-m.webp"><source media="(max-aspect-ratio: 9/10)" src="video/clip3-m.mp4" type="video/mp4" /><source src="video/clip3-d.mp4" type="video/mp4" /></video></div>
+      </div>
+      <div class="ch hold" id="ch4" data-h="4">
+        <div class="fig">
+          <video class="pv" muted loop playsinline preload="none" aria-hidden="true" width="1600" height="900" data-pd="video/hold4-d.webp" data-pm="video/hold4-m.webp"><source media="(max-aspect-ratio: 9/10)" src="video/hold4-m.mp4" type="video/mp4" /><source src="video/hold4-d.mp4" type="video/mp4" /></video>
+          <picture class="still"><source media="(max-aspect-ratio: 9/10)" srcset="img/a4-m.webp" /><img src="img/a4-1920.webp" srcset="img/a4-1920.webp 1920w, img/a4-3840.webp 3840w" sizes="100vw" data-ta="alt:a4_alt" alt="" loading="lazy" decoding="async" width="1920" height="1080" /></picture>
+        </div>
+        <div class="wash" aria-hidden="true"></div>
+        <div class="ch-t"><h2 class="sh" data-t="s4"></h2><p class="sc" data-t="c4"></p></div>
+      </div>
     </section>
 
     <!-- WORN -->
@@ -205,9 +227,9 @@
 
   <script src="data.js?v=20261218c"></script>
   <script src="i18n.js?v=20261218c"></script>
-  <script src="film.js?v=20261220hero"></script>
-  <script src="heroplay.js?v=1"></script>
+  <script src="vid.js?v=1"></script>
+  <script src="heroplay.js?v=2"></script>
   <script src="book.js?v=20261220hero"></script>
-  <script src="app.js?v=20261218c"></script>
+  <script src="app.js?v=20261222v"></script>
 </body>
 </html>

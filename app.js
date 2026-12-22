@@ -36,25 +36,28 @@
 
   // ---------- motion control ----------
   const mBtn = $("motionBtn");
-  function seqImages() {
-    document.querySelectorAll("#seq img[data-src]").forEach((im) => {
-      const n = im.dataset.src;
-      im.srcset = `img/a${n}-1920.webp 1920w, img/a${n}-3840.webp 3840w`;
-      im.sizes = "100vw"; im.loading = "lazy"; im.decoding = "async";
-      im.src = `img/a${n}-1920.webp`;
-      im.removeAttribute("data-src");
-    });
-  }
   function motion(m, save) {
     H.dataset.motion = m;
     if (save) { try { localStorage.setItem("siteMotion", m); } catch (e) {} }
     mBtn.textContent = t(m === "on" ? "motion_on" : "motion_off");
     mBtn.setAttribute("aria-pressed", String(m === "on"));
-    if (m === "off") { window.ElaraFilm.stop(); seqImages(); } else window.ElaraFilm.start();
+    document.dispatchEvent(new Event("motionchange"));
     window.ElaraBook.mode();
     hdrState();
   }
   mBtn.addEventListener("click", () => motion(H.dataset.motion === "on" ? "off" : "on", true));
+
+  // ---------- the film chapters (plain videos, vid.js plays them): the step row follows the chapter in view and jumps to each ----------
+  (function () {
+    const steps = $("steps"), btns = [...steps.querySelectorAll("button")];
+    btns.forEach((b) => (b.onclick = () => $("ch" + b.dataset.h).scrollIntoView({ behavior: H.dataset.motion === "off" ? "auto" : "smooth", block: "start" })));
+    new IntersectionObserver((es) => es.forEach((e) => steps.classList.toggle("on", e.isIntersecting)), { rootMargin: "-50% 0px -40% 0px" }).observe(film);
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      btns.forEach((b) => { const on = b.dataset.h === e.target.dataset.h; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+    }), { rootMargin: "-45% 0px -45% 0px" });
+    film.querySelectorAll(".hold").forEach((h) => io.observe(h));
+  })();
 
   // ---------- looks ----------
   const fLook = $("fLook");
