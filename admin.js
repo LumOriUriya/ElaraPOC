@@ -2,7 +2,7 @@
 // fitting requests (read only), site settings (contact email).
 (function () {
   const ADMIN_EMAIL = "lumgateuriya@gmail.com";
-  const ADMINS = [ADMIN_EMAIL, "lumoriuriya@gmail.com"];
+  const ADMINS = [ADMIN_EMAIL];
   const SCHEMA = window.DB.schema, BUCKET = "elara";
   const sb = window.supabase.createClient(window.DB.url, window.DB.key);
   const $ = (id) => document.getElementById(id);
