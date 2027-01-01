@@ -1,7 +1,8 @@
-// MAISON ELARA admin: Google sign-in (LumOriUriya only), looks (elara.looks, photo upload to the "elara" bucket),
+// MAISON ELARA admin: Google sign-in (LumGateUriya or LumOriUriya only), looks (elara.looks, photo upload to the "elara" bucket),
 // fitting requests (read only), site settings (contact email).
 (function () {
-  const ADMIN_EMAIL = "lumoriuriya@gmail.com";
+  const ADMIN_EMAIL = "lumgateuriya@gmail.com";
+  const ADMINS = [ADMIN_EMAIL, "lumoriuriya@gmail.com"];
   const SCHEMA = window.DB.schema, BUCKET = "elara";
   const sb = window.supabase.createClient(window.DB.url, window.DB.key);
   const $ = (id) => document.getElementById(id);
@@ -21,7 +22,7 @@
   async function route() {
     const { data } = await sb.auth.getSession();
     const email = data.session?.user?.email?.toLowerCase();
-    if (email && email !== ADMIN_EMAIL) {
+    if (email && !ADMINS.includes(email)) {
       await sb.auth.signOut();
       $("loginMsg").textContent = `${email} לא מורשה לניהול האתר.`;
       return route();
